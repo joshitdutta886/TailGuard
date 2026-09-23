@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_event.html" import event_row %}
+{% block content %}
+<section class="summary">
+  {% if counts.unreviewed %}
+    <h1>{{ counts.unreviewed }} {{ 'alert needs' if counts.unreviewed == 1 else 'alerts need' }} a look</h1>
+  {% else %}
+    <h1>All clear</h1>
+  {% endif %}
+  <p class="summary-line">
+    <span class="count tailgating">{{ counts.tailgating }}</span> tailgating
+    <span class="count loitering">{{ counts.loitering }}</span> loitering
+    <span class="count">{{ recordings|length }}</span> recent {{ 'recording' if recordings|length == 1 else 'recordings' }}
+  </p>
+</section>
+
+<div class="columns">
+  <section>
+    <div class="section-head"><h2>Waiting for review</h2><a href="{{ url_for('events', show='review') }}">See all</a></div>
+    {% for e in to_review %}
+      {{ event_row(e) }}
+    {% else %}
+      <p class="empty">Nothing waiting. New alerts show up here as videos are analysed.</p>
+    {% endfor %}
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Recent recordings</h2><a href="{{ url_for('recordings') }}">See all</a></div>
+    <div class="panel list">
+      {% for rec in recordings %}
+        <a class="list-item" href="{{ url_for('recording', recording_id=rec.id) }}">
+          <span>{{ rec.filename }}</span>
+          <span class="status {{ rec.status }}">{{ 'Door not marked' if rec.status == 'new' else rec.status|capitalize }}</span>
+        </a>
+      {% else %}
+        <p class="empty-inline">No recordings yet. <a href="{{ url_for('recordings') }}#upload">Upload one</a></p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

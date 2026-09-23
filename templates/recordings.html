@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block head %}
+  {% if recordings|selectattr('status', 'equalto', 'processing')|list %}
+    <meta http-equiv="refresh" content="3">
+  {% endif %}
+{% endblock %}
+{% block content %}
+<h1>Recordings</h1>
+
+<form id="upload" method="post" enctype="multipart/form-data">
+  <label class="drop-zone">
+    <input type="file" name="video" accept="video/*" onchange="this.form.submit()">
+    <b>Drop door footage here, or click to choose a file</b>
+    <span class="quiet">MP4, MOV, AVI or WebM. You'll mark the door next.</span>
+  </label>
+</form>
+
+{% if recordings %}
+  <table class="table">
+    <thead>
+      <tr><th>File</th><th>Uploaded</th><th>Length</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for rec in recordings %}
+        <tr>
+          <td><a href="{{ url_for('recording', recording_id=rec.id) }}">{{ rec.filename }}</a></td>
+          <td class="quiet">{{ rec.created_at|nice_date }}</td>
+          <td class="quiet">{{ rec.duration|clock if rec.duration else '' }}</td>
+          <td>
+            {% if rec.status == 'processing' %}
+              <div class="progress" title="{{ rec.progress }}%"><div style="width: {{ rec.progress }}%"></div></div>
+            {% else %}
+              <span class="status {{ rec.status }}">{{ 'Door not marked' if rec.status == 'new' else rec.status|capitalize }}</span>
+            {% endif %}
+          </td>
+          <td class="row-actions">
+            {% if rec.status == 'new' %}
+              <a class="btn" href="{{ url_for('door_setup', recording_id=rec.id) }}">Mark the door</a>
+            {% else %}
+              <a class="btn" href="{{ url_for('recording', recording_id=rec.id) }}">{{ 'Watch live' if rec.status == 'processing' else 'Open' }}</a>
+            {% endif %}
+            {% if rec.status != 'processing' %}
+              <form method="post" action="{{ url_for('delete_recording', recording_id=rec.id) }}"
+                    onsubmit="return confirm('Delete this recording and its alerts?')">
+                <button class="btn subtle">Delete</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endif %}
+{% endblock %}

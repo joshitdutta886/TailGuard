@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Rules</h1>
+<p class="lead">How alerts are decided. To change a number, edit <code>config.py</code> and restart the app.</p>
+
+<div class="rules">
+  <section class="panel rule tailgating">
+    <h2>Tailgating</h2>
+    <p>More than one person goes through the door in a single opening, going in or coming out.</p>
+    <dl>
+      <dt>Opening ends after</dt><dd>{{ config.DOOR_CLOSED_AFTER }}s with nobody at the door</dd>
+    </dl>
+  </section>
+  <section class="panel rule loitering">
+    <h2>Loitering</h2>
+    <p>Someone stays in the zone in front of the door without going through.</p>
+    <dl>
+      <dt>Medium alert</dt><dd>after {{ config.LOITER_SECONDS }}s</dd>
+      <dt>High alert</dt><dd>after {{ config.LOITER_HIGH_SECONDS }}s</dd>
+      <dt>Allowed gap</dt><dd>{{ config.LEAVE_GRACE }}s out of sight before the timer restarts</dd>
+    </dl>
+  </section>
+  <section class="panel rule">
+    <h2>Detection</h2>
+    <p>YOLO finds people in each frame and ByteTrack follows them from frame to frame.</p>
+    <dl>
+      <dt>Model</dt><dd>{{ config.MODEL_PATH }}</dd>
+      <dt>Minimum confidence</dt><dd>{{ config.CONFIDENCE }}</dd>
+      <dt>Frames checked</dt><dd>{{ config.PROCESS_FPS }} per second</dd>
+      <dt>Ignored if shorter than</dt><dd>{{ (config.MIN_PERSON_HEIGHT * 100)|int }}% of the picture</dd>
+    </dl>
+  </section>
+</div>
+{% endblock %}

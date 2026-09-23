@@ -1,0 +1,34 @@
+{# One alert row. play_here=True on a recording's own page, where "Watch" jumps the video player. #}
+{% macro event_row(e, play_here=False) %}
+<article class="alert-row {{ e.kind }}">
+  {% if e.snapshot %}
+    <img src="{{ url_for('files', folder='snapshots', name=e.snapshot) }}" alt="">
+  {% else %}
+    <div class="no-image"></div>
+  {% endif %}
+  <div class="alert-text">
+    <p class="alert-kind">
+      {{ 'Tailgating' if e.kind == 'tailgating' else 'Loitering' }}
+      <span class="level {{ e.severity|lower }}">{{ e.severity|capitalize }}</span>
+    </p>
+    <p class="alert-title">{{ e.title }}</p>
+    <p class="quiet">
+      {{ e.video_time|clock }} into {{ e.filename }}, lasted {{ '%.1f'|format(e.duration) }}s
+    </p>
+  </div>
+  <div class="alert-actions">
+    {% if play_here %}
+      <button class="btn" data-play="{{ e.video_time }}">Watch</button>
+    {% else %}
+      <a class="btn" href="{{ url_for('recording', recording_id=e.recording_id, t=e.video_time) }}">Watch</a>
+    {% endif %}
+    {% if e.reviewed %}
+      <span class="done">Reviewed</span>
+    {% else %}
+      <form method="post" action="{{ url_for('review_event', event_id=e.id) }}">
+        <button class="btn">Mark reviewed</button>
+      </form>
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}

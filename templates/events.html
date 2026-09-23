@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_event.html" import event_row %}
+{% block content %}
+<h1>Alerts</h1>
+
+<nav class="tabs">
+  {% for value, label in [('all', 'All'), ('review', 'Waiting for review'), ('tailgating', 'Tailgating'), ('loitering', 'Loitering')] %}
+    <a href="{{ url_for('events', show=value) }}" class="{{ 'active' if show == value }}">{{ label }}</a>
+  {% endfor %}
+</nav>
+
+{% for e in events %}
+  {{ event_row(e) }}
+{% else %}
+  <p class="empty">No alerts here.</p>
+{% endfor %}
+{% endblock %}

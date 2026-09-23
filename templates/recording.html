@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_event.html" import event_row %}
+{% block content %}
+<a class="back" href="{{ url_for('recordings') }}">All recordings</a>
+<h1>{{ rec.filename }}</h1>
+
+<div class="stage">
+  {% if rec.status == 'completed' %}
+    <video id="video" controls src="{{ url_for('files', folder='results', name=rec.id ~ '.mp4') }}"></video>
+
+    <div class="scrubber" aria-label="Alerts along the video">
+      {% for e in events %}
+        <button class="mark {{ e.kind }}" data-play="{{ e.video_time }}" title="{{ e.title }} at {{ e.video_time|clock }}"
+                style="left: {{ 100 * e.video_time / rec.duration }}%;
+                       width: {{ [100 * e.duration / rec.duration, 0.8]|max }}%"></button>
+      {% endfor %}
+      <div class="playhead" id="playhead"></div>
+    </div>
+    <div class="scrubber-ends quiet"><span>00:00</span><span>{{ rec.duration|clock }}</span></div>
+
+  {% elif rec.status == 'processing' %}
+    <img src="{{ url_for('live_view', recording_id=rec.id) }}" alt="Live analysis">
+    <div class="progress wide"><div id="progress-bar" style="width: {{ rec.progress }}%"></div></div>
+    <p class="quiet" id="progress" data-status-url="{{ url_for('recording_status', recording_id=rec.id) }}">
+      Analysing, {{ rec.progress }}% done. Alerts are saved as they happen.
+    </p>
+
+  {% elif rec.status == 'failed' %}
+    <p class="empty">The analysis stopped with an error. The details are in the terminal where the app is running.</p>
+
+  {% else %}
+    <p class="empty">Mark the door before this video can be analysed.
+      <a class="btn primary" href="{{ url_for('door_setup', recording_id=rec.id) }}">Mark the door</a></p>
+  {% endif %}
+</div>
+
+<div class="columns">
+  <section>
+    <h2>Alerts in this video</h2>
+    {% for e in events %}
+      {{ event_row(e, play_here=rec.status == 'completed') }}
+    {% else %}
+      <p class="empty">{{ 'No tailgating or loitering in this video.' if rec.status == 'completed' else 'None yet.' }}</p>
+    {% endfor %}
+  </section>
+
+  <aside class="panel facts">
+    <h2>Summary</h2>
+    <dl>
+      <dt>Tailgating</dt><dd class="tailgating-text">{{ counts.tailgating }}</dd>
+      <dt>Loitering</dt><dd class="loitering-text">{{ counts.loitering }}</dd>
+      {% if rec.status == 'completed' %}
+        <dt>Length</dt><dd>{{ rec.duration|clock }}</dd>
+        <dt>Frames checked</dt><dd>{{ rec.frames }}</dd>
+      {% endif %}
+      <dt>Model</dt><dd>{{ config.MODEL_PATH }}</dd>
+    </dl>
+  </aside>
+</div>
+{% endblock %}
