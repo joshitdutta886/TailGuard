@@ -23,7 +23,7 @@ source venv/bin/activate
 python3 app.py
 ```
 
-Open http://127.0.0.1:5000 in Chrome. The YOLO model downloads by itself the first time.
+Open http://127.0.0.1:5001 in Chrome. The YOLO model downloads by itself the first time.
 Press Ctrl + C in the terminal to stop the app.
 
 On a Mac, if the page shows "403 Forbidden", turn off AirPlay Receiver in
