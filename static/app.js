@@ -91,13 +91,25 @@ if (canvas) {
     ctx.fillStyle = "rgba(13, 92, 88, 0.18)";
     ctx.lineWidth = 3;
 
-    if (points.length === 4) {
-      // Same shape the detector uses: the door plus the floor down to the bottom edge
-      const sorted = [...points].sort((a, b) => a[1] - b[1]);
+    if (points.length === 4 || points.length === 6) {
+      // Same shape the detector uses: the door plus the floor in front of it
+      const sorted = points.slice(0, 4).sort((a, b) => a[1] - b[1]);
       const [topLeft, topRight] = sorted.slice(0, 2).sort((a, b) => a[0] - b[0]);
       const [bottomLeft, bottomRight] = sorted.slice(2).sort((a, b) => a[0] - b[0]);
-      const zone = [topLeft, topRight, bottomRight, [bottomRight[0], canvas.height],
-                    [bottomLeft[0], canvas.height], bottomLeft];
+
+      let frontLeft, frontRight;
+      if (points.length === 6) {
+        // Floor edge marked by the user (clicks 5 and 6)
+        [frontLeft, frontRight] = points.slice(4).sort((a, b) => a[0] - b[0]);
+      } else {
+        // Automatic strip straight down, sized from the door height
+        const doorHeight = (bottomLeft[1] - topLeft[1] + bottomRight[1] - topRight[1]) / 2;
+        const floor = Number(canvas.dataset.floorDepth) * doorHeight;
+        frontLeft = [bottomLeft[0], Math.min(bottomLeft[1] + floor, canvas.height)];
+        frontRight = [bottomRight[0], Math.min(bottomRight[1] + floor, canvas.height)];
+      }
+
+      const zone = [topLeft, topRight, bottomRight, frontRight, frontLeft, bottomLeft];
       ctx.beginPath();
       zone.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.closePath();
@@ -110,22 +122,26 @@ if (canvas) {
       ctx.stroke();
     }
 
-    points.forEach(([x, y]) => {
+    points.forEach(([x, y], i) => {
       ctx.beginPath();
       ctx.arc(x, y, 9, 0, 2 * Math.PI);
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = i < 4 ? "#ffffff" : "#e6a23c";  // floor points in amber
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.stroke();
     });
 
     input.value = JSON.stringify(corners);
-    saveButton.disabled = corners.length !== 4;
-    hint.textContent = corners.length === 4 ? "Door marked" : `${corners.length} of 4 corners`;
+    saveButton.disabled = corners.length !== 4 && corners.length !== 6;
+    hint.textContent = {
+      4: "Door marked. Optional: click 2 more points to show where the floor in front of the door ends.",
+      5: "Click 1 more point for the floor.",
+      6: "Door and floor marked.",
+    }[corners.length] || `${corners.length} of 4 door corners`;
   }
 
   canvas.addEventListener("click", (event) => {
-    if (corners.length === 4) return;
+    if (corners.length === 6) return;
     const box = canvas.getBoundingClientRect();
     corners.push([(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height]);
     draw();

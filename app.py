@@ -89,7 +89,7 @@ def recording_status(recording_id):
 @app.route("/recordings/<int:recording_id>/door")
 def door_setup(recording_id):
     rec = db.get_recording(recording_id) or abort(404)
-    return render_template("door.html", rec=rec, last_door=db.last_door())
+    return render_template("door.html", rec=rec, last_door=db.last_door(), floor_depth=config.FLOOR_DEPTH)
 
 
 @app.route("/recordings/<int:recording_id>/door", methods=["POST"])
@@ -101,12 +101,13 @@ def save_door(recording_id):
 
 
 def order_corners(points):
-    """Sort 4 clicked points into top-left, top-right, bottom-right, bottom-left,
-    so the corners can be clicked in any order."""
-    points = sorted(points, key=lambda p: p[1])
-    top_left, top_right = sorted(points[:2])
-    bottom_left, bottom_right = sorted(points[2:])
-    return [top_left, top_right, bottom_right, bottom_left]
+    """Sort the 4 door corners into top-left, top-right, bottom-right, bottom-left,
+    so they can be clicked in any order. The 2 optional floor points (clicks 5 and 6)
+    are sorted left to right."""
+    door = sorted(points[:4], key=lambda p: p[1])
+    top_left, top_right = sorted(door[:2])
+    bottom_left, bottom_right = sorted(door[2:])
+    return [top_left, top_right, bottom_right, bottom_left] + sorted(points[4:])
 
 
 @app.route("/recordings/<int:recording_id>/frame.jpg")

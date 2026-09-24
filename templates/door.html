@@ -3,7 +3,8 @@
 <a class="back" href="{{ url_for('recordings') }}">All recordings</a>
 <h1>Mark the door</h1>
 <p class="lead">Click the 4 corners of the door in <b>{{ rec.filename }}</b>. For the bottom two, click where the door meets the floor.
-  The floor in front of the door is added to the zone for you.</p>
+  A strip of floor in front of the door is added to the zone for you. If the camera sees the door at an angle,
+  click 2 more points on the floor to show where the area in front of the door ends.</p>
 
 <form method="post" class="button-row">
   <input type="hidden" name="door" id="door-input">
@@ -17,7 +18,7 @@
 
 <div class="door-editor">
   <img id="door-frame" src="{{ url_for('first_frame', recording_id=rec.id) }}" alt="First frame of the video">
-  <canvas id="door-canvas"></canvas>
+  <canvas id="door-canvas" data-floor-depth="{{ floor_depth }}"></canvas>
 </div>
 
 {% endblock %}

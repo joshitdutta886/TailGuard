@@ -49,15 +49,28 @@ def clock(seconds):
 class DoorDetector:
     def __init__(self, door, width, height):
         """door: the 4 corners of the door [top-left, top-right, bottom-right, bottom-left],
-        as fractions of the frame width and height."""
+        optionally followed by 2 points marking the front edge of the floor area
+        [front-left, front-right]. All as fractions of the frame width and height."""
         self.model = YOLO(config.MODEL_PATH)
         self.width, self.height = width, height
 
-        tl, tr, br, bl = [(x * width, y * height) for x, y in door]
+        points = [(x * width, y * height) for x, y in door]
+        tl, tr, br, bl = points[:4]
         # The bottom edge of the door is the line people step over to go through
         self.door_line = (bl, br)
-        # The zone is the door plus the floor in front of it, down to the bottom of the frame
-        self.zone = np.array([tl, tr, br, (br[0], height), (bl[0], height), bl], dtype=np.int32)
+
+        # The zone is the door plus the floor in front of it
+        if len(points) == 6:
+            # Marked by the user: needed when the camera sees the door at an angle
+            front_left, front_right = points[4:]
+        else:
+            # Automatic: a strip straight down, sized from the door's height,
+            # so it stays sensible however far away the camera is
+            door_height = ((bl[1] - tl[1]) + (br[1] - tr[1])) / 2
+            floor = config.FLOOR_DEPTH * door_height
+            front_left = (bl[0], min(bl[1] + floor, height))
+            front_right = (br[0], min(br[1] + floor, height))
+        self.zone = np.array([tl, tr, br, front_right, front_left, bl], dtype=np.int32)
 
         self.people = {}      # track ID -> Person
         self.aliases = {}     # new track ID -> the ID that person had before the tracker lost them
