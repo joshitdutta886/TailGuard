@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TailGuard | Doorway event review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#092931;color:#f5f6ef;font:clamp(17px,1.7vw,30px)/1.42 system-ui}main,header,footer{width:min(90%,1280px);margin:auto}header,footer{display:flex;align-items:center;gap:1em;padding:1em 0;font-size:.75em}header{letter-spacing:.12em;text-transform:uppercase;border-bottom:1px solid #447076}header b{color:#7ae1c3}#num{margin-left:auto}section{display:none;padding:4vh 0}section.active{display:block}main{min-height:74vh}h1{font-size:clamp(34px,4.6vw,78px);line-height:1.09;letter-spacing:-.04em;margin:.25em 0 .6em;max-width:21em}h2{font-size:1.2em;margin:0 0 .45em;color:#81ebca}p{max-width:52em;color:#d3e6e5}article{border-top:3px solid #58cda9;padding:1em 0}div.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:2em;margin-top:5vh}strong{color:#ffcb87}button{font:inherit;padding:.5em .9em;border-radius:.5em;border:1px solid #59868b;background:#133e46;color:white;cursor:pointer}button:hover,button:focus{background:#265964}footer{border-top:1px solid #447076}#prev{margin-left:auto}aside{display:none;padding:1em;background:#153e46;color:#ffe0b7;font-size:.85em}body.notes aside{display:block}video{display:block;max-width:100%;width:min(100%,86vh);margin:.4em auto;border-radius:8px}table{width:100%;text-align:left;font-size:.86em;border-collapse:collapse}td,th{border-bottom:1px solid #447076;padding:.65em}th{color:#81ebca}small{color:#acd3d2}progress{width:100%;height:5px;accent-color:#81ebca;display:block}code{color:#81ebca}
+@media print{body{background:white;color:black;font-size:16pt}section,section.active{display:block;break-after:page}header,footer,progress,button,video,aside{display:none!important}p,strong,h2,th,small{color:#093738}main{width:100%}@page{size:landscape}}
+</style>
+<progress id="bar" value="1" max="9"></progress>
+<header><b>TailGuard</b> Doorway event review <span id="num"></span></header>
+<main>
+<section class="active"><h1>Who crossed during one door opening?</h1>
+<p>TailGuard helps a reviewer find possible tailgating and prolonged stays in recorded doorway footage.</p>
+<div class="grid"><article><h2>Count crossings</h2>Group people by the estimated opening and direction.</article><article><h2>Flag uncertainty</h2>Separate visible crossings from movement that suggests a hidden crossing.</article><article><h2>Review evidence</h2>Jump to the video, inspect the alert and mark it reviewed.</article></div>
+<aside>Our assumption is one permitted person per opening in each monitored direction. Video alone cannot tell us who had permission. This is a review prototype.</aside></section>
+<section><h1>From upload to evidence</h1>
+<div class="grid"><article><h2>01 · Set up</h2>Upload a recording in Flask. Mark four corners on a closed door and optionally two floor points.</article><article><h2>02 · Process</h2>OpenCV reads frames. YOLO finds people. ByteTrack follows them. Python rules combine movement and door state.</article><article><h2>03 · Review</h2>SQLite stores alerts. The app saves an annotated MP4, snapshots and a list of estimated openings.</article></div>
+<p><strong>Each recording has its own geometry.</strong> A fixed camera and a clear first frame matter.</p>
+<aside>Start with the original video. The preview shows a background job processing an upload. We have not integrated a live CCTV feed.</aside></section>
+<section><h1>Two observations drive each decision</h1>
+<div class="grid"><article><h2>What did the person do?</h2>Use the bottom centre of the tracked box as a foot position. Require two observations on each side, ignoring the four-pixel margin.<p><strong>Floor → door</strong> indicates entry.<br><strong>Door → floor</strong> indicates exit.</p></article>
+<article><h2>What did the door do?</h2>Compare visible doorway pixels with the closed reference, masking tracked people.<p><strong>Above 16%</strong> changed for three frames suggests open.<br><strong>Below 9%</strong> for three suggests closed.</p></article></div>
+<aside>A changed grayscale pixel differs by more than 20 levels. These settings were tuned on our footage. Separate thresholds prevent rapid switching. A blocked view holds the previous estimate.</aside></section>
+<section><h1>The opening defines the event</h1>
+<table><tr><th>Sequence</th><th>Count</th><th>Decision</th></tr>
+<tr><td>Open → A enters → A still visible</td><td>1 entry</td><td>No tailgating alert</td></tr>
+<tr><td>Same opening → B enters</td><td>2 entries</td><td><strong>High alert</strong></td></tr>
+<tr><td>Close → reopen → C enters</td><td>1 new entry</td><td>No new alert</td></tr>
+<tr><td>One enters and one exits in a fresh cycle</td><td>1 each way</td><td>No alert for the pair</td></tr></table>
+<p>Two distinct exits also trigger a high alert. The interval between people does not define the opening.</p>
+<aside>Each direction uses its own set of temporary IDs. A repeated ID counts once per direction per cycle. A tracker ID change can still break this assumption.</aside></section>
+<section><h1>What the alerts mean</h1>
+<div class="grid"><article><h2>High · Tailgating</h2>Two or more distinct tracks cross in one direction during the same estimated opening.</article>
+<article><h2>Medium · Tailgating</h2>One crossing is visible. Overlap or movement toward the camera suggests a second person. The uncertain person stays out of the count.</article>
+<article><h2>Loitering</h2>Time in the zone without a counted crossing triggers medium at 10 seconds and high at 30 seconds. Movement in the zone still counts.</article></div>
+<aside>Severity describes a rule. It is not a probability or a verdict. For loitering, the same ID may be absent for up to one second without resetting the visit.</aside></section>
+<section><h2>Demo · Recording 26</h2>
+<video controls preload="metadata" src="data/results/Tailgating-26-entry-exit.mp4"></video>
+<button data-time="2">Entry · 5.07 s</button> <button data-time="50">Exit · 54.73 s</button>
+<p>Two tracked entries triggered a high alert. One tracked exit plus a suspected earlier exit triggered a medium alert.</p>
+<aside>Play each segment from a few seconds before the alert. Point out the white foot marker, orange threshold and counters. The first exiting person appeared on the floor side. The final closure was not confirmed.</aside></section>
+<section><h1>What we tested</h1>
+<table><tr><th>Scenario</th><th>Expected</th><th>Observed in prior replays</th></tr>
+<tr><td>One entrant</td><td>One entry</td><td>One entry, no alert</td></tr>
+<tr><td>Approach only</td><td>No crossing</td><td>No crossing or alert</td></tr>
+<tr><td>Two separate openings</td><td>One entry each</td><td>No tailgating alert, closure timing imperfect</td></tr>
+<tr><td>Two entries together</td><td>High alert</td><td>High in recording 26, medium with another marking</td></tr>
+<tr><td>Single exit</td><td>One exit</td><td>Missed crossing, no false pair alert</td></tr>
+<tr><td>Prolonged stay</td><td>Medium at 10 s</td><td>Medium at 10 s</td></tr></table>
+<aside>25 automated tests passed. They check program behavior. Repeated annotations on the same clip are not independent samples, and we cannot give an accuracy percentage.</aside></section>
+<section><h1>Where the system needs help</h1>
+<div class="grid"><article><h2>Visibility</h2>Hidden feet, cropped exits and overlapping people can cause missed crossings or identity changes.</article><article><h2>Door state</h2>Lighting and reflections can resemble door movement. A physical door contact could provide opening and closing times.</article><article><h2>Permission</h2>Multiple people may have valid access. Badge records and a site policy would be needed to check authorization.</article></div>
+<aside>Moving cameras and an open door in the first frame violate our assumptions. We need separate validation for each camera placement.</aside></section>
+<section><h1>Next step: measure performance on unseen footage</h1>
+<p>Label true door cycles and crossings from several cameras. Compare the system’s counts and alert timestamps with those labels.</p>
+<div class="grid"><article><h2>Precision</h2>How many flagged events were real cases?</article><article><h2>Recall</h2>How many real cases were flagged?</article><article><h2>Count quality</h2>How often were entry and exit counts correct per opening?</article></div>
+<aside>Our current demonstration supports a human review workflow. I would validate more sites and connect door and access logs before using it for enforcement.</aside></section>
+</main>
+<footer><button id="notes">Notes · N</button><small>← / →</small><button id="prev">Back</button><button id="next">Next</button></footer>
+<script>
+const pages=Array.from(document.querySelectorAll('section')),video=document.querySelector('video');
+let current=0;
+function show(i){
+ video.pause();
+ current=Math.max(0,Math.min(i,pages.length-1));
+ pages.forEach((p,n)=>p.classList.toggle('active',n===current));
+ document.querySelector('#num').textContent=(current+1)+' / '+pages.length;
+ document.querySelector('#bar').value=current+1;
+ window.scrollTo(0,0);
+}
+document.querySelector('#prev').onclick=()=>show(current-1);
+document.querySelector('#next').onclick=()=>show(current+1);
+document.querySelector('#notes').onclick=()=>document.body.classList.toggle('notes');
+document.querySelectorAll('[data-time]').forEach(b=>b.onclick=()=>{video.currentTime=Number(b.dataset.time);video.play()});
+document.addEventListener('keydown',e=>{
+ if(e.key.toLowerCase()==='n')document.querySelector('#notes').click();
+ if(e.target===video)return;
+ if(e.key==='ArrowRight')show(current+1);
+ if(e.key==='ArrowLeft')show(current-1);
+});
+show(0);
+</script></html>

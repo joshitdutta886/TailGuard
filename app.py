@@ -1,4 +1,4 @@
-"""TailGuard website. Run with:  python3 app.py  and open http://127.0.0.1:5000"""
+"""TailGuard website. Run with:  python3 app.py  and open http://127.0.0.1:5001"""
 
 import json
 import os
@@ -64,13 +64,18 @@ def recording(recording_id):
     rec = db.get_recording(recording_id) or abort(404)
     events = db.get_events(recording_id=recording_id)
     counts = {kind: sum(e["kind"] == kind for e in events) for kind in ("tailgating", "loitering")}
-    return render_template("recording.html", rec=rec, events=events, counts=counts, config=config)
+    cycles = None
+    if rec["status"] == "completed" and os.path.exists(jobs.cycle_path(recording_id)):
+        with open(jobs.cycle_path(recording_id)) as saved:
+            cycles = json.load(saved)
+    return render_template("recording.html", rec=rec, events=events, cycles=cycles,
+                           counts=counts, config=config)
 
 
 @app.route("/recordings/<int:recording_id>/delete", methods=["POST"])
 def delete_recording(recording_id):
     rec = db.get_recording(recording_id) or abort(404)
-    for path in (jobs.upload_path(rec), jobs.result_path(recording_id)):
+    for path in (jobs.upload_path(rec), jobs.result_path(recording_id), jobs.cycle_path(recording_id)):
         if os.path.exists(path):
             os.remove(path)
     db.delete_recording(recording_id)
@@ -89,12 +94,26 @@ def recording_status(recording_id):
 @app.route("/recordings/<int:recording_id>/door")
 def door_setup(recording_id):
     rec = db.get_recording(recording_id) or abort(404)
-    return render_template("door.html", rec=rec, last_door=db.last_door(), floor_depth=config.FLOOR_DEPTH)
+    return render_template("door.html", rec=rec, floor_depth=config.FLOOR_DEPTH)
 
 
 @app.route("/recordings/<int:recording_id>/door", methods=["POST"])
 def save_door(recording_id):
-    door = order_corners(json.loads(request.form["door"]))
+    if not db.get_recording(recording_id):
+        abort(404)
+    try:
+        points = json.loads(request.form["door"])
+    except ValueError:
+        abort(400, "Invalid door coordinates.")
+    if not isinstance(points, list) or len(points) not in (4, 6):
+        abort(400, "Mark four door corners and optionally two floor points.")
+    for point in points:
+        if (not isinstance(point, list) or len(point) != 2
+                or not all(type(v) in (int, float) and 0 <= v <= 1 for v in point)):
+            abort(400, "Mark points inside the video frame.")
+    door = order_corners(points)
+    if len({tuple(p) for p in door}) != len(door) or door[2][0] == door[3][0]:
+        abort(400, "Mark distinct corners with a visible door width.")
     db.update_recording(recording_id, door=json.dumps(door))
     jobs.start(db.get_recording(recording_id))
     return redirect(url_for("recording", recording_id=recording_id))
@@ -177,4 +196,4 @@ if __name__ == "__main__":
     db.init()
     for folder in (jobs.UPLOAD_DIR, jobs.RESULT_DIR, jobs.SNAPSHOT_DIR):
         os.makedirs(folder, exist_ok=True)
-        app.run(debug=False, threaded=True, port=5001)
+    app.run(debug=False, threaded=True, port=5001)

@@ -152,14 +152,6 @@ if (canvas) {
     draw();
   });
 
-  const lastButton = document.getElementById("door-last");
-  if (lastButton) {
-    lastButton.addEventListener("click", () => {
-      corners = JSON.parse(lastButton.dataset.door);
-      draw();
-    });
-  }
-
   if (frame.complete) draw();
   else frame.addEventListener("load", draw);
 }

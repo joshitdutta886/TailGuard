@@ -57,4 +57,17 @@
     </dl>
   </aside>
 </div>
+{% if cycles is defined and cycles is not none %}
+<section class="panel">
+  <h2>Estimated door openings</h2>
+  <p class="quiet">Counts include only tracked crossings. Click an opening to review the video.</p>
+  {% for cycle in cycles %}
+    <p><button class="btn" data-play="{{ cycle.start }}">{{ cycle.start|clock }} – {{ cycle.end|clock if cycle.end is not none else 'end of video' }}</button>
+      Entries {{ cycle.entries|length }} · Exits {{ cycle.exits|length }}
+      {% if cycle.severity %} · {{ cycle.severity }} alert{% endif %}</p>
+  {% else %}
+    <p>No opening detected.</p>
+  {% endfor %}
+</section>
+{% endif %}
 {% endblock %}

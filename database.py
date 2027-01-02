@@ -1,6 +1,4 @@
 """Stores recordings and their events in a small SQLite file (data/tailguard.db)."""
-
-import json
 import os
 import sqlite3
 from datetime import datetime
@@ -91,11 +89,6 @@ def delete_recording(recording_id):
     execute("DELETE FROM events WHERE recording_id = ?", (recording_id,))
     execute("DELETE FROM recordings WHERE id = ?", (recording_id,))
 
-
-def last_door():
-    """The door corners used most recently, so the same door doesn't need marking twice."""
-    row = query_one("SELECT door FROM recordings WHERE door IS NOT NULL ORDER BY id DESC LIMIT 1")
-    return json.loads(row["door"]) if row else None
 
 
 # ---------- events ----------

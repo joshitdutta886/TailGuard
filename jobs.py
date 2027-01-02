@@ -29,6 +29,10 @@ def result_path(recording_id):
     return os.path.join(RESULT_DIR, f"{recording_id}.mp4")
 
 
+def cycle_path(recording_id):
+    return os.path.join(RESULT_DIR, f"{recording_id}-cycles.json")
+
+
 def start(recording):
     job = Job(recording)
     running[recording["id"]] = job
@@ -91,6 +95,8 @@ class Job(threading.Thread):
         self.save_events(detector.finish(t))
         video.release()
         writer.close()
+        with open(cycle_path(recording_id), "w") as output:
+            json.dump(detector.rules.history, output, indent=2)
         db.update_recording(recording_id, status="completed", progress=100,
                             duration=frame_number / source_fps, frames=analysed)
 

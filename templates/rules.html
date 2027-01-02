@@ -6,9 +6,10 @@
 <div class="rules">
   <section class="panel rule tailgating">
     <h2>Tailgating</h2>
-    <p>More than one person goes through the door in a single opening, going in or coming out.</p>
+    <p>Two different IDs entering or two exiting during one estimated opening trigger a high alert. A medium alert flags an obscured entry or a possible exit when the first crossing is out of view. Review the video to check both people.</p>
     <dl>
-      <dt>Opening ends after</dt><dd>{{ config.DOOR_CLOSED_AFTER }}s with nobody at the door</dd>
+      <dt>Door reference</dt><dd>Closed door in the first frame</dd>
+      <dt>State confirmation</dt><dd>{{ config.STATE_FRAMES }} frames</dd>
     </dl>
   </section>
   <section class="panel rule loitering">
@@ -26,7 +27,7 @@
     <dl>
       <dt>Model</dt><dd>{{ config.MODEL_PATH }}</dd>
       <dt>Minimum confidence</dt><dd>{{ config.CONFIDENCE }}</dd>
-      <dt>Frames checked</dt><dd>{{ config.PROCESS_FPS }} per second</dd>
+      <dt>Target frame rate</dt><dd>{{ config.PROCESS_FPS }} per second</dd>
       <dt>Ignored if shorter than</dt><dd>{{ (config.MIN_PERSON_HEIGHT * 100)|int }}% of the picture</dd>
     </dl>
   </section>
